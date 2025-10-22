@@ -1,20 +1,63 @@
+## X. Dev/prod parity
 ## X. 开发环境与线上环境等价
+### Keep development, staging, and production as similar as possible
 ### 尽可能的保持开发，预发布，线上环境相同
 
-从以往经验来看，开发环境（即开发人员的本地 [部署](./codebase)）和线上环境（外部用户访问的真实部署）之间存在着很多差异。这些差异表现在以下三个方面：
+Historically, there have been substantial gaps between development (a developer making live edits to a local [deploy](./codebase) of the app) and production (a running deploy of the app accessed by end users).
+从以往经验来看，开发环境（即开发人员的本地 [部署](./codebase)）和线上环境（外部用户访问的真实部署）之间存在着很多差异。
 
+These gaps manifest in three areas:
+这些差异表现在以下三个方面：
+
+* **The time gap:** A developer may work on code that takes days, weeks, or even months to go into production.
 * **时间差异：** 开发人员正在编写的代码可能需要几天，几周，甚至几个月才会上线。
+
+* **The personnel gap**: Developers write code, ops engineers deploy it.
 * **人员差异：** 开发人员编写代码，运维人员部署代码。
+
+* **The tools gap**: Developers may be using a stack like Nginx, SQLite, and OS X, while the production deploy uses Apache, MySQL, and Linux.
 * **工具差异：** 开发人员或许使用 Nginx，SQLite，OS X，而线上环境使用 Apache，MySQL 以及 Linux。
 
-**12-Factor 应用想要做到 [持续部署](http://avc.com/2011/02/continuous-deployment/) 就必须缩小本地与线上差异。** 再回头看上面所描述的三个差异:
+**The twelve-factor app is designed for [continuous deployment](http://avc.com/2011/02/continuous-deployment/) by keeping the gap between development and production small.**
+**12-Factor 应用想要做到 [持续部署](http://avc.com/2011/02/continuous-deployment/) 就必须缩小本地与线上差异。**
 
+Looking at the three gaps described above:
+再回头看上面所描述的三个差异:
+
+* Make the time gap small: a developer may write code and have it deployed hours or even just minutes later.
 * 缩小时间差异：开发人员可以几小时，甚至几分钟就部署代码。
-* 缩小人员差异：开发人员不只要编写代码，更应该密切参与部署过程以及代码在线上的表现。
+
+* Make the personnel gap small: developers who wrote code are closely involved in deploying it and watching its behavior in production.
+* 缩小人员差异：开发人员不只编写代码，更应该密切参与部署过程以及代码在线上的表现。
+
+* Make the tools gap small: keep development and production as similar as possible.
 * 缩小工具差异：尽量保证开发环境以及线上环境的一致性。
 
+Summarizing the above into a table:
 将上述总结变为一个表格如下：
 
+<table>
+  <tr>
+    <th></th>
+    <th>Traditional app</th>
+    <th>Twelve-factor app</th>
+  </tr>
+  <tr>
+    <th>Time between deploys</th>
+    <td>Weeks</td>
+    <td>Hours</td>
+  </tr>
+  <tr>
+    <th>Code authors vs code deployers</th>
+    <td>Different people</td>
+    <td>Same people</td>
+  </tr>
+  <tr>
+    <th>Dev vs production environments</th>
+    <td>Divergent</td>
+    <td>As similar as possible</td>
+  </tr>
+</table>
 <table>
   <tr>
     <th></th>
@@ -38,8 +81,41 @@
   </tr>
 </table>
 
-[后端服务](./backing-services) 是保持开发与线上等价的重要部分，例如数据库，队列系统，以及缓存。许多语言都提供了简化获取后端服务的类库，例如不同类型服务的 *适配器* 。下列表格提供了一些例子。
+[Backing services](./backing-services), such as the app's database, queueing system, or cache, is one area where dev/prod parity is important.
+[后端服务](./backing-services) 是保持开发与线上等价的重要部分，例如数据库，队列系统，以及缓存。
 
+Many languages offer libraries which simplify access to the backing service, including *adapters* to different types of services.
+许多语言都提供了简化获取后端服务的类库，例如不同类型服务的 *适配器* 。
+
+Some examples are in the table below.
+下列表格提供了一些例子。
+
+<table>
+  <tr>
+    <th>Type</th>
+    <th>Language</th>
+    <th>Library</th>
+    <th>Adapters</th>
+  </tr>
+  <tr>
+    <td>Database</td>
+    <td>Ruby/Rails</td>
+    <td>ActiveRecord</td>
+    <td>MySQL, PostgreSQL, SQLite</td>
+  </tr>
+  <tr>
+    <td>Queue</td>
+    <td>Python/Django</td>
+    <td>Celery</td>
+    <td>RabbitMQ, Beanstalkd, Redis</td>
+  </tr>
+  <tr>
+    <td>Cache</td>
+    <td>Ruby/Rails</td>
+    <td>ActiveSupport::Cache</td>
+    <td>Memory, filesystem, Memcached</td>
+  </tr>
+</table>
 <table>
   <tr>
     <th>类型</th>
@@ -67,10 +143,38 @@
   </tr>
 </table>
 
-开发人员有时会觉得在本地环境中使用轻量的后端服务具有很强的吸引力，而那些更重量级的健壮的后端服务应该使用在生产环境。例如，本地使用 SQLite 线上使用 PostgreSQL；又如本地缓存在进程内存中而线上存入 Memcached。
+Developers sometimes find great appeal in using a lightweight backing service in their local environments, while a more serious and robust backing service will be used in production.
+开发人员有时会觉得在本地环境中使用轻量的后端服务具有很强的吸引力，而那些更重量级的健壮的后端服务应该使用在生产环境。
 
-**12-Factor 应用的开发人员应该反对在不同环境间使用不同的后端服务** ，即使适配器已经可以几乎消除使用上的差异。这是因为，不同的后端服务意味着会突然出现的不兼容，从而导致测试、预发布都正常的代码在线上出现问题。这些错误会给持续部署带来阻力。从应用程序的生命周期来看，消除这种阻力需要花费很大的代价。
+For example, using SQLite locally and PostgreSQL in production; or local process memory for caching in development and Memcached in production.
+例如，本地使用 SQLite 线上使用 PostgreSQL；又如本地缓存在进程内存中而线上存入 Memcached。
 
-与此同时，轻量的本地服务也不像以前那样引人注目。借助于[Homebrew](http://mxcl.github.com/homebrew/)，[apt-get](https://help.ubuntu.com/community/AptGet/Howto)等现代的打包系统，诸如Memcached、PostgreSQL、RabbitMQ 等后端服务的安装与运行也并不复杂。此外，使用类似 [Chef](http://www.opscode.com/chef/) 和 [Puppet](http://docs.puppetlabs.com/) 的声明式配置工具，结合像 [Vagrant](http://vagrantup.com/) 这样轻量的虚拟环境就可以使得开发人员的本地环境与线上环境无限接近。与同步环境和持续部署所带来的益处相比，安装这些系统显然是值得的。
+**The twelve-factor developer resists the urge to use different backing services between development and production**, even when adapters theoretically abstract away any differences in backing services.
+**12-Factor 应用的开发人员应该反对在不同环境间使用不同的后端服务** ，即使适配器已经可以几乎消除使用上的差异。
 
-不同后端服务的适配器仍然是有用的，因为它们可以使移植后端服务变得简单。但应用的所有部署，这其中包括开发、预发布以及线上环境，都应该使用同一个后端服务的相同版本。
+Differences between backing services mean that tiny incompatibilities crop up, causing code that worked and passed tests in development or staging to fail in production.
+这是因为，不同的后端服务意味着会突然出现的不兼容，从而导致测试、预发布都正常的代码在线上出现问题。
+
+These types of errors create friction that disincentivizes continuous deployment.
+这些错误会给持续部署带来阻力。
+
+The cost of this friction and the subsequent dampening of continuous deployment is extremely high when considered in aggregate over the lifetime of an application.
+从应用程序的生命周期来看，消除这种阻力需要花费很大的代价。
+
+Lightweight local services are less compelling than they once were.
+与此同时，轻量的本地服务也不像以前那样引人注目。
+
+Modern backing services such as Memcached, PostgreSQL, and RabbitMQ are not difficult to install and run thanks to modern packaging systems, such as [Homebrew](http://mxcl.github.com/homebrew/) and [apt-get](https://help.ubuntu.com/community/AptGet/Howto).
+借助于[Homebrew](http://mxcl.github.com/homebrew/)，[apt-get](https://help.ubuntu.com/community/AptGet/Howto)等现代的打包系统，诸如Memcached、PostgreSQL、RabbitMQ 等后端服务的安装与运行也并不复杂。
+
+Alternatively, declarative provisioning tools such as [Chef](http://www.opscode.com/chef/) and [Puppet](http://docs.puppetlabs.com/) combined with light-weight virtual environments such as [Docker](https://www.docker.com/) and [Vagrant](http://vagrantup.com/) allow developers to run local environments which closely approximate production environments.
+此外，使用类似 [Chef](http://www.opscode.com/chef/) 和 [Puppet](http://docs.puppetlabs.com/) 的声明式配置工具，结合像 [Vagrant](http://vagrantup.com/) 这样轻量的虚拟环境就可以使得开发人员的本地环境与线上环境无限接近。
+
+The cost of installing and using these systems is low compared to the benefit of dev/prod parity and continuous deployment.
+与同步环境和持续部署所带来的益处相比，安装这些系统显然是值得的。
+
+Adapters to different backing services are still useful, because they make porting to new backing services relatively painless.
+不同后端服务的适配器仍然是有用的，因为它们可以使移植后端服务变得简单。
+
+But all deploys of the app (developer environments, staging, production) should be using the same type and version of each of the backing services.
+但应用的所有部署，这其中包括开发、预发布以及线上环境，都应该使用同一个后端服务的相同版本。
